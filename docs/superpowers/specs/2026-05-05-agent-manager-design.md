@@ -34,7 +34,7 @@ Three-column layout:
 - Auto-hides if the selected project has no relevant context files.
 - If visible and the user switches to a project with no context files, it auto-hides.
 - Shows, for the selected project:
-  - **Plans/specs**: markdown files found under `docs/superpowers/specs/` and `.claude/`, sorted by most recently modified.
+  - **Plans/specs**: markdown files found under `.claude/plans/` and `.claude/`, sorted by most recently modified.
   - **Subagent activity**: task/plan files written by Claude Code to disk (e.g. `.claude/tasks/`), if present.
 - Auto-refreshes every few seconds.
 
