@@ -16,10 +16,14 @@ class ProjectList(ListView):
         self._projects = projects
         self._running = running
 
+    @staticmethod
+    def _item_id(project: Project) -> str:
+        return f"proj-{abs(hash(project.path))}"
+
     def compose(self) -> ComposeResult:
         for project in self._projects:
             indicator = "● " if project.name in self._running else "○ "
-            yield ListItem(Label(indicator + project.name), id=f"proj-{project.name}")
+            yield ListItem(Label(indicator + project.name), id=self._item_id(project))
 
     def refresh_projects(self, projects: list[Project], running: set[str]):
         self._projects = projects
@@ -27,11 +31,10 @@ class ProjectList(ListView):
         self.clear()
         for project in projects:
             indicator = "● " if project.name in running else "○ "
-            self.append(ListItem(Label(indicator + project.name), id=f"proj-{project.name}"))
+            self.append(ListItem(Label(indicator + project.name), id=self._item_id(project)))
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         item_id = event.item.id or ""
-        name = item_id.removeprefix("proj-")
-        project = next((p for p in self._projects if p.name == name), None)
+        project = next((p for p in self._projects if self._item_id(p) == item_id), None)
         if project:
             self.post_message(self.ProjectSelected(project))

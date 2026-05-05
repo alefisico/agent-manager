@@ -1,5 +1,4 @@
 from __future__ import annotations
-import sys
 from pathlib import Path
 from textual.app import App, ComposeResult
 from textual.binding import Binding
@@ -21,6 +20,10 @@ class OpenProjectScreen(ModalScreen):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         self.dismiss(event.value.strip())
+
+    def on_key(self, event) -> None:
+        if event.key == "escape":
+            self.dismiss(None)
 
 
 class HelpScreen(ModalScreen):
@@ -122,6 +125,8 @@ class AgentManagerApp(App):
             self._registry.remove_project(self._active_project.path)
             self._tmux.remove_window(self._active_project.name)
             self._active_project = None
+            self._context_visible = False
+            self.query_one("#context-panel", ContextPanel).remove_class("visible")
             self._refresh_sidebar()
 
     def action_toggle_context(self) -> None:
