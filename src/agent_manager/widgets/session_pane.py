@@ -40,6 +40,10 @@ class SessionPane(Static):
         result = window.attached_pane.cmd("capture-pane", "-p", "-e")
         return "\n".join(result.stdout) if result.stdout else "(empty)"
 
+    def on_unmount(self) -> None:
+        if self._timer:
+            self._timer.stop()
+
     def focus_tmux(self):
         if self._project_name:
             self._tmux.switch_to_window(self._project_name)
