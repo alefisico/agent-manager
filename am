@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VENV_PYTHON="$SCRIPT_DIR/venv/bin/python3"
+
+launch_tui() {
+    if tmux has-session -t agent-manager 2>/dev/null; then
+        tmux attach-session -t agent-manager
+    else
+        tmux new-session -d -s agent-manager -x 220 -y 50
+        tmux send-keys -t agent-manager "cd '$SCRIPT_DIR' && PYTHONPATH='$SCRIPT_DIR/src' '$VENV_PYTHON' -m agent_manager.app" Enter
+        tmux attach-session -t agent-manager
+    fi
+}
+
+open_project() {
+    local path="$1"
+    PYTHONPATH="$SCRIPT_DIR/src" "$VENV_PYTHON" -c "
+from agent_manager.registry import default_registry
+from agent_manager.tmux_manager import TmuxManager
+r = default_registry()
+p = r.add_project('$path')
+t = TmuxManager()
+t.get_or_create_window(p.name, p.path)
+print(f'Registered: {p.name} ({p.path})')
+"
+}
+
+case "${1:-}" in
+    open)
+        if [ -z "${2:-}" ]; then
+            echo "Usage: am open <path>" >&2
+            exit 1
+        fi
+        open_project "$2"
+        ;;
+    "")
+        launch_tui
+        ;;
+    *)
+        echo "Unknown command: $1" >&2
+        echo "Usage: am [open <path>]" >&2
+        exit 1
+        ;;
+esac
