@@ -78,7 +78,7 @@ class AgentManagerApp(App):
 
     def __init__(self):
         super().__init__()
-        self._registry = default_registry()
+        self._project_registry = default_registry()
         self._tmux = TmuxManager()
         self._active_project: Project | None = None
         self._context_visible = False
@@ -87,13 +87,13 @@ class AgentManagerApp(App):
         yield Header()
         with Horizontal():
             running = self._get_running()
-            yield ProjectList(self._registry.projects, running, id="project-list")
+            yield ProjectList(self._project_registry.projects, running, id="project-list")
             yield SessionPane(self._tmux, id="session-pane")
             yield ContextPanel(Path.home(), id="context-panel")
         yield Footer()
 
     def _get_running(self) -> set[str]:
-        return {p.name for p in self._registry.projects if self._tmux.is_claude_running(p.name)}
+        return {p.name for p in self._project_registry.projects if self._tmux.is_claude_running(p.name)}
 
     def on_project_list_project_selected(self, event: ProjectList.ProjectSelected) -> None:
         self._switch_to_project(event.project)
@@ -114,7 +114,7 @@ class AgentManagerApp(App):
         def handle_path(path: str | None):
             if not path:
                 return
-            project = self._registry.add_project(path)
+            project = self._project_registry.add_project(path)
             self._tmux.get_or_create_window(project.name, project.path)
             self._refresh_sidebar()
 
@@ -122,7 +122,7 @@ class AgentManagerApp(App):
 
     def action_remove_project(self) -> None:
         if self._active_project:
-            self._registry.remove_project(self._active_project.path)
+            self._project_registry.remove_project(self._active_project.path)
             self._tmux.remove_window(self._active_project.name)
             self._active_project = None
             self._context_visible = False
@@ -151,13 +151,13 @@ class AgentManagerApp(App):
     def _refresh_sidebar(self):
         running = self._get_running()
         self.query_one("#project-list", ProjectList).refresh_projects(
-            self._registry.projects, running
+            self._project_registry.projects, running
         )
 
     def on_mount(self) -> None:
         self.set_interval(3.0, self._refresh_sidebar)
-        if self._registry.projects:
-            self._switch_to_project(self._registry.projects[0])
+        if self._project_registry.projects:
+            self._switch_to_project(self._project_registry.projects[0])
 
 
 def main():
