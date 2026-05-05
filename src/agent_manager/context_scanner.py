@@ -26,4 +26,10 @@ class ContextScanner:
         return sorted(files, key=lambda f: f.stat().st_mtime, reverse=True)
 
     def has_context(self) -> bool:
-        return len(self.get_context_files()) > 0
+        for rel_dir in SCAN_DIRS:
+            scan_dir = self.project_path / rel_dir
+            if scan_dir.exists():
+                for f in scan_dir.iterdir():
+                    if f.is_file() and f.suffix in EXTENSIONS:
+                        return True
+        return False
