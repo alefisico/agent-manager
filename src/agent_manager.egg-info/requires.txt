@@ -1,0 +1,4 @@
+textual>=0.80.0
+libtmux>=0.37.0
+pyyaml>=6.0
+watchdog>=4.0

@@ -1,0 +1,10 @@
+pyproject.toml
+src/agent_manager/__init__.py
+src/agent_manager.egg-info/PKG-INFO
+src/agent_manager.egg-info/SOURCES.txt
+src/agent_manager.egg-info/dependency_links.txt
+src/agent_manager.egg-info/entry_points.txt
+src/agent_manager.egg-info/requires.txt
+src/agent_manager.egg-info/top_level.txt
+src/agent_manager/widgets/__init__.py
+tests/test_registry.py
