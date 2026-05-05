@@ -82,7 +82,14 @@ class AgentManagerApp(App):
         yield Footer()
 
     def _get_running(self) -> set[str]:
-        return {p.name for p in self._project_registry.projects if self._tmux.is_claude_running(p.name)}
+        running = set()
+        for p in self._project_registry.projects:
+            try:
+                if self._tmux.is_claude_running(p.name):
+                    running.add(p.name)
+            except Exception:
+                pass
+        return running
 
     def on_project_list_project_selected(self, event: ProjectList.ProjectSelected) -> None:
         self._switch_to_project(event.project)

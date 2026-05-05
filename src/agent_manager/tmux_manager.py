@@ -47,11 +47,14 @@ class TmuxManager:
         return window.attached_pane.get("pane_id")
 
     def is_claude_running(self, project_name: str) -> bool:
-        window = self._get_window(project_name)
-        if window is None:
+        try:
+            window = self._get_window(project_name)
+            if window is None:
+                return False
+            result = window.attached_pane.cmd("display-message", "-p", "#{pane_current_command}")
+            return "claude" in " ".join(result.stdout).lower()
+        except Exception:
             return False
-        result = window.attached_pane.cmd("display-message", "-p", "#{pane_current_command}")
-        return "claude" in " ".join(result.stdout).lower()
 
     def remove_window(self, project_name: str):
         window = self._get_window(project_name)
