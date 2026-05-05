@@ -35,11 +35,12 @@ class ContextPanel(Static):
         self._show_file(self._files[0])
 
     def _show_file(self, path: Path):
+        from rich.text import Text
         content_widget = self.query_one("#file-content", Static)
         try:
-            content_widget.update(path.read_text())
+            content_widget.update(Text(path.read_text()))
         except OSError:
-            content_widget.update(f"Could not read {path.name}")
+            content_widget.update(Text(f"Could not read {path.name}"))
 
     def on_select_changed(self, event: Select.Changed) -> None:
         if event.value and event.value != Select.BLANK:
