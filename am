@@ -3,44 +3,27 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_PYTHON="$SCRIPT_DIR/venv/bin/python3"
+SESSION="agent-manager"
 
-launch_tui() {
-    if tmux has-session -t agent-manager 2>/dev/null; then
-        tmux attach-session -t agent-manager
-    else
-        tmux new-session -d -s agent-manager -x 220 -y 50
-        tmux send-keys -t agent-manager "cd '$SCRIPT_DIR' && PYTHONPATH='$SCRIPT_DIR/src' '$VENV_PYTHON' -m agent_manager.app" Enter
-        tmux attach-session -t agent-manager
-    fi
-}
+if tmux has-session -t "$SESSION" 2>/dev/null; then
+    # Session exists — just reattach
+    tmux attach-session -t "$SESSION"
+    exit 0
+fi
 
-open_project() {
-    local path="$1"
-    PYTHONPATH="$SCRIPT_DIR/src" "$VENV_PYTHON" -c "
-from agent_manager.registry import default_registry
-from agent_manager.tmux_manager import TmuxManager
-r = default_registry()
-p = r.add_project('$path')
-t = TmuxManager()
-t.get_or_create_window(p.name, p.path)
-print(f'Registered: {p.name} ({p.path})')
-"
-}
+# Fresh start
+tmux new-session -d -s "$SESSION" -x "${COLUMNS:-220}" -y "${LINES:-50}"
+tmux set-option -t "$SESSION" mouse on
 
-case "${1:-}" in
-    open)
-        if [ -z "${2:-}" ]; then
-            echo "Usage: am open <path>" >&2
-            exit 1
-        fi
-        open_project "$2"
-        ;;
-    "")
-        launch_tui
-        ;;
-    *)
-        echo "Unknown command: $1" >&2
-        echo "Usage: am [open <path>]" >&2
-        exit 1
-        ;;
-esac
+# Split: left panel for TUI, right panel for project sessions
+tmux split-window -h -t "$SESSION:0.0" -l 80%
+
+# Right pane: placeholder
+tmux send-keys -t "$SESSION:0.1" "echo 'Select a project on the left.'; bash" Enter
+
+# Left pane: run the Textual TUI; kill session only when TUI exits cleanly (q)
+tmux send-keys -t "$SESSION:0.0" \
+    "PYTHONPATH='$SCRIPT_DIR/src' '$VENV_PYTHON' -m agent_manager.app; tmux kill-session -t $SESSION" \
+    Enter
+
+tmux attach-session -t "$SESSION"

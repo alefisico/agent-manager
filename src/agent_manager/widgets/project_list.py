@@ -13,28 +13,36 @@ class ProjectList(ListView):
 
     def __init__(self, projects: list[Project], running: set[str], **kwargs):
         super().__init__(**kwargs)
-        self._projects = projects
-        self._running = running
-
-    @staticmethod
-    def _item_id(project: Project) -> str:
-        return f"proj-{abs(hash(project.path))}"
+        self._projects = list(projects)
+        self._running_projects = running
 
     def compose(self) -> ComposeResult:
         for project in self._projects:
-            indicator = "● " if project.name in self._running else "○ "
-            yield ListItem(Label(indicator + project.name), id=self._item_id(project))
+            indicator = "● " if project.name in self._running_projects else "○ "
+            yield ListItem(Label(indicator + project.name))
 
     def refresh_projects(self, projects: list[Project], running: set[str]):
-        self._projects = projects
-        self._running = running
-        self.clear()
-        for project in projects:
-            indicator = "● " if project.name in running else "○ "
-            self.append(ListItem(Label(indicator + project.name), id=self._item_id(project)))
+        self._projects = list(projects)
+        self._running_projects = running
+        # Rebuild labels in-place if count matches, otherwise repopulate
+        items = self.query("ListItem").results(ListItem)
+        item_list = list(items)
+        if len(item_list) == len(projects):
+            for item, project in zip(item_list, projects):
+                indicator = "● " if project.name in running else "○ "
+                item.query_one(Label).update(indicator + project.name)
+        else:
+            self.clear()
+            for project in projects:
+                indicator = "● " if project.name in running else "○ "
+                self.append(ListItem(Label(indicator + project.name)))
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
-        item_id = event.item.id or ""
-        project = next((p for p in self._projects if self._item_id(p) == item_id), None)
-        if project:
-            self.post_message(self.ProjectSelected(project))
+        # Find index of selected item among siblings
+        items = list(self.query("ListItem").results(ListItem))
+        try:
+            idx = items.index(event.item)
+        except ValueError:
+            return
+        if 0 <= idx < len(self._projects):
+            self.post_message(self.ProjectSelected(self._projects[idx]))
