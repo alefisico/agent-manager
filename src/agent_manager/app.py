@@ -1,29 +1,18 @@
 from __future__ import annotations
+import subprocess
 from pathlib import Path
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.widgets import Footer, Header, Input
+from textual.widgets import Footer, Header
 from textual.containers import Horizontal
 from textual.screen import ModalScreen
 
-from agent_manager.registry import Registry, Project, default_registry
+from agent_manager.registry import Project, default_registry
 from agent_manager.tmux_manager import TmuxManager
 from agent_manager.context_scanner import ContextScanner
 from agent_manager.widgets.project_list import ProjectList
 from agent_manager.widgets.session_pane import SessionPane
 from agent_manager.widgets.context_panel import ContextPanel
-
-
-class OpenProjectScreen(ModalScreen):
-    def compose(self) -> ComposeResult:
-        yield Input(placeholder="Enter project path...", id="path-input")
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        self.dismiss(event.value.strip())
-
-    def on_key(self, event) -> None:
-        if event.key == "escape":
-            self.dismiss(None)
 
 
 class HelpScreen(ModalScreen):
@@ -111,14 +100,32 @@ class AgentManagerApp(App):
             context_panel.remove_class("visible")
 
     def action_open_project(self) -> None:
-        def handle_path(path: str | None):
-            if not path:
-                return
+        def pick_with_fzf() -> str | None:
+            try:
+                find = subprocess.Popen(
+                    ["find", str(Path.home()), "-maxdepth", "4", "-type", "d",
+                     "-not", "-path", "*/.*"],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                )
+                result = subprocess.run(
+                    ["fzf", "--prompt=Select project folder> ", "--preview=ls {}"],
+                    stdin=find.stdout,
+                    stdout=subprocess.PIPE,
+                    text=True,
+                )
+                find.wait()
+                return result.stdout.strip() or None
+            except (subprocess.SubprocessError, FileNotFoundError):
+                return None
+
+        with self.suspend():
+            path = pick_with_fzf()
+
+        if path:
             project = self._project_registry.add_project(path)
             self._tmux.get_or_create_window(project.name, project.path)
             self._refresh_sidebar()
-
-        self.push_screen(OpenProjectScreen(), handle_path)
 
     def action_remove_project(self) -> None:
         if self._active_project:
